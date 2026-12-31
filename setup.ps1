@@ -66,13 +66,21 @@ try {
     }
 
     # Best of, highlight videos and search. Everything else works without these two, so a failed download does not stop the setup.
-    $extra = @{ 'clip_b32.onnx' = '0b0d741f6aa72e14e398d747bc28ed195bf78d454edf6d257943d9179dc00b64'
-                'clip_text.onnx' = 'dd27efa0d1501fe1a35de7144f06bf629facb0ffab1782e7ddc5b1534196a529' }
-    foreach ($f in $extra.Keys) {
-        if (Test-Path "$m\$f") { continue }
+    # GitHub limits the size of a file, so they are stored in pieces on the branch "models".
+    $extra = @(@('clip_b32.onnx', 4, '0b0d741f6aa72e14e398d747bc28ed195bf78d454edf6d257943d9179dc00b64'),
+               @('clip_text.onnx', 2, 'dd27efa0d1501fe1a35de7144f06bf629facb0ffab1782e7ddc5b1534196a529'))
+    foreach ($x in $extra) {
+        $f, $parts, $sha = $x
+        if (Test-Path (Join-Path $m $f)) { continue }
         try {
-            Get-File "https://github.com/Nabeeh-AlSawaf/trip_sorter/releases/download/models/$f" "$tmp\$f" $extra[$f]
-            Move-Item -Force "$tmp\$f" $m
+            $whole = Join-Path $tmp $f
+            foreach ($i in 1..$parts) { Get-File "https://raw.githubusercontent.com/Nabeeh-AlSawaf/trip_sorter/models/$f.$i" "$whole.$i" }
+            $out = [IO.File]::Create($whole)
+            try {
+                foreach ($i in 1..$parts) { $in = [IO.File]::OpenRead("$whole.$i"); try { $in.CopyTo($out) } finally { $in.Dispose() } }
+            } finally { $out.Dispose() }
+            if ((Get-FileHash -LiteralPath $whole -Algorithm SHA256).Hash -ne $sha) { throw 'the file arrived damaged' }
+            Move-Item -Force -LiteralPath $whole -Destination $m
         } catch { Write-Host "  $f could not be downloaded. Best of, highlight videos and search need it, everything else works without it. Run this again to retry." -ForegroundColor Yellow }
     }
 

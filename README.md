@@ -41,4 +41,4 @@ Sorts the photos and videos of a trip by who is in them. It runs entirely on you
 | People and objects | YOLOX-m | Apache 2.0 |
 | Rating and search | OpenCLIP ViT-B/32 (LAION-400M), converted to ONNX | MIT |
 
-The installer also downloads FFmpeg (GPL build by BtbN). Models and FFmpeg are not stored in this repository.
+The installer also downloads FFmpeg (GPL build by BtbN). The face and object models come from their makers. The rating and search model is on the [`models`](../../tree/models) branch of this repository, in pieces that the installer joins.
