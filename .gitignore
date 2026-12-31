@@ -1,0 +1,6 @@
+models/
+data/
+Highlights/
+__pycache__/
+*.pyc
+hardware-check.txt

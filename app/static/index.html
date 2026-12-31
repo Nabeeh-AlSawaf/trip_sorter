@@ -1,0 +1,343 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TripSorter</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23f0b13c'/><path d='M2 12l4-5 3 3 2-2 3 4z' fill='%23191a1c'/></svg>">
+<style>
+:root{--bg:#141517;--side:#1b1c1f;--card:#222428;--line:#33363b;--ink:#eceae4;--dim:#a3a29b;--acc:#f0b13c;--bad:#ff8a75;--ok:#7fce9b;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-columns:248px 1fr;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#5b5f66}button.pri{background:var(--acc);border-color:var(--acc);color:#1d1604;font-weight:600}button.pri:hover{filter:brightness(1.08)}
+button.txt{background:none;border:0;color:var(--dim);padding:4px 6px}button.txt:hover{color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input:not([type=range]):not([type=checkbox]):not([type=radio]),select{background:#0f1011;border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-width:0}
+input[type=range]{accent-color:var(--acc)}input[type=checkbox],input[type=radio]{accent-color:var(--acc);width:16px;height:16px;margin:0}
+aside{background:var(--side);border-right:1px solid var(--line);padding:16px 10px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+aside h1{font-size:17px;margin:0 8px 12px}aside h2{font-size:12px;font-weight:600;color:var(--dim);margin:18px 8px 4px;display:flex;justify-content:space-between}
+.nav{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;text-align:left;padding:7px 8px;border-radius:7px}
+.nav:hover{background:#26282c}.nav.on{background:#33302a;color:var(--acc)}.nav span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis}.nav span,.chips button,.who{unicode-bidi:plaintext}.nav small{color:var(--dim);font-variant-numeric:tabular-nums}
+.prow{display:flex;align-items:center;border-radius:7px}.prow .nav{flex:1;min-width:0;padding:4px 8px}.prow img,.av{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--card);flex:none}
+.prow.inc{background:#33302a}.prow.inc .nav{color:var(--acc)}.prow.exc .nav span{text-decoration:line-through;color:var(--dim)}.prow.exc img{opacity:.35}
+main{overflow:auto;padding:16px 20px 80px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bar .sp{flex:1}.bar label,.dim{color:var(--dim)}
+.bar label{display:flex;align-items:center;gap:6px}
+h3{font-size:20px;font-weight:600;margin:0}h4{margin:22px 0 8px;font-size:15px}p{max-width:68ch}
+.grid{display:flex;flex-wrap:wrap;gap:4px}.grid::after{content:"";flex:999999 1 0}
+.tile{position:relative;height:190px;background:var(--card);border-radius:4px;overflow:hidden;cursor:pointer;padding:0;border:0;display:block}
+.tile>img{width:100%;height:100%;object-fit:cover;display:block}.tile .miss{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:var(--dim);font-size:12px;overflow-wrap:anywhere;white-space:normal}
+.tile .b{position:absolute;right:6px;bottom:8px;background:#000b;padding:1px 6px;border-radius:4px;font-size:12px;font-variant-numeric:tabular-nums}
+.tile .fc{position:absolute;left:6px;bottom:8px;display:flex}.tile .fc img{width:24px;height:24px;border-radius:50%;margin-right:-6px;border:2px solid #000a}
+.tile .pc{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+.tile .ck{position:absolute;left:6px;top:6px;width:20px;height:20px;opacity:0}.tile:hover .ck,.tile:focus-within .ck,.tile.sel .ck,.picking .ck{opacity:1}.tile.sel{outline:3px solid var(--acc);outline-offset:-3px}
+.empty{max-width:60ch;margin:12vh auto;text-align:center}.empty h3{margin-bottom:8px}.empty p{color:var(--dim);margin:0 auto 18px}
+dialog{background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(620px,94vw);max-height:94vh}dialog::backdrop{background:#000b}
+#view{width:96vw;max-width:none;height:94vh;padding:0;overflow:hidden}#view[open]{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr)}
+#stage{background:#000;display:flex;flex-direction:column;min-width:0;min-height:0}#stage .med{flex:1;min-height:0;position:relative}#stage .med>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#info{padding:16px;overflow:auto;border-left:1px solid var(--line)}#info h4{margin-top:18px}
+.tl{padding:8px 14px 12px;display:grid;gap:5px;max-height:32%;overflow:auto;background:var(--side)}.tl>div{display:grid;grid-template-columns:110px 1fr 92px;gap:10px;align-items:center}
+.tl .tr{height:14px;background:#0d0e0f;border-radius:3px;position:relative;cursor:pointer}.tl .tr i{position:absolute;top:0;bottom:0;border-radius:2px;min-width:3px}.tl .r{text-align:right;font-variant-numeric:tabular-nums}
+.faces{display:flex;flex-wrap:wrap;gap:8px}.face{position:relative;padding:0;border:2px solid transparent;border-radius:8px;background:none}.face img{width:84px;height:84px;object-fit:cover;border-radius:6px;display:block;background:var(--card)}.face.sel{border-color:var(--bad)}.face.sel.good{border-color:var(--acc)}.face small{display:block;text-align:center;color:var(--dim);max-width:84px;overflow:hidden;text-overflow:ellipsis}
+.cl{background:var(--side);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.cl .faces{flex:1 1 380px}.cl form{display:flex;gap:6px;flex-wrap:wrap}
+.job{background:var(--side);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}progress{width:100%;height:8px;accent-color:var(--acc)}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:14px 0 22px}.meters b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;display:block}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:6px 24px;align-items:center;max-width:760px;padding:12px 0;border-bottom:1px solid var(--line)}.set p{margin:2px 0 0;color:var(--dim)}.set .v{display:flex;gap:8px;align-items:center}.set .v input[type=range]{flex:1;min-width:0}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:600;margin-bottom:6px}.opt{display:flex;gap:9px;align-items:flex-start;padding:3px 0}.sub{display:flex;flex-wrap:wrap;gap:10px;padding:6px 0 0 25px}.sub label{display:grid;gap:3px;color:var(--dim)}
+#sel b{white-space:nowrap}#sel{max-width:min(1100px,calc(100vw - 290px));flex-wrap:wrap;z-index:5}.chips{display:flex;flex-wrap:wrap;gap:5px;max-height:120px;overflow:auto}.chips button{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 4px}.chips img{width:24px;height:24px;border-radius:50%;object-fit:cover}.face{user-select:none}.cl .faces{flex-basis:100%!important}#sel{width:max-content;position:fixed;bottom:18px;left:calc(248px + 50% - 124px);transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 30px #000a}
+#sel:not([hidden])~#toast{bottom:auto;top:66px}#toast{position:fixed;inset:auto 18px 18px auto;margin:0;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);padding:10px 14px;border-radius:8px;max-width:420px;z-index:9}#toast.bad{border-left-color:var(--bad)}
+.err{color:var(--bad)}
+.rform{background:var(--side);border:1px solid var(--line);border-radius:10px;padding:16px 18px}.rl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:9px 0;align-items:start}.rl>b{font-weight:600;padding-top:6px}.rl>div{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.rl p{margin:0;flex-basis:100%}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0f1011}.seg button{border:0;border-radius:0;background:none;color:var(--dim)}.seg button.on{background:#3a3425;color:var(--acc)}
+.who{display:flex;align-items:center;gap:7px;padding:3px 11px 3px 4px;border-radius:20px}.who img{width:26px;height:26px;border-radius:50%;object-fit:cover}.who.inc{border-color:var(--acc);color:var(--acc)}.who.exc{color:var(--dim);text-decoration:line-through}.who.exc img{opacity:.35}
+.reels{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 14px}.reel{display:grid;gap:2px;text-align:left;padding:6px 6px 8px;width:150px;flex:none;white-space:normal}.reel img{width:100%;height:92px;object-fit:cover;border-radius:5px}.reel b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reel small{color:var(--dim)}.reel.on{border-color:var(--acc)}
+.story{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px}.shot{position:relative;background:var(--side);border:1px solid var(--line);border-radius:9px;padding:6px;cursor:grab}.shot.pin{border-color:var(--acc)}.shot.over{outline:2px dashed var(--acc)}.shot .im{display:block;width:100%;height:150px;padding:0;border:0;overflow:hidden;background:#000}.shot .im img{width:100%;height:100%;object-fit:contain;display:block}.shot .n{position:absolute;left:11px;top:11px;background:#000b;border-radius:4px;padding:0 6px;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}.shot small{color:var(--dim);display:block;padding:5px 2px}.ops{display:flex;gap:3px}.ops button{padding:3px 6px;font-size:12px;flex:1 1 auto}
+.watch{width:fit-content;max-width:94vw;padding:12px}.watch video{display:block;max-width:90vw;max-height:80vh;background:#000}.path{overflow-wrap:anywhere}#mini{margin-top:auto;padding:12px 8px 0}
+@media(max-width:820px){body{grid-template-columns:1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--line);max-height:44vh}#view[open]{grid-template-columns:1fr;grid-template-rows:60% 40%}#info{border-left:0}#sel{left:50%;width:94vw;flex-wrap:wrap}.tile{height:130px}.set{grid-template-columns:1fr}}
+</style></head><body>
+<aside><h1>TripSorter</h1><nav id="albums"></nav><h2>Tools</h2><nav id="tools"></nav><h2>People</h2><div id="ppl"></div><div id="mini"></div></aside>
+<main id="main"></main>
+<div id="sel" hidden></div><div id="toast" role="status" popover="manual" hidden></div>
+<dialog id="view"><div id="stage"></div><div id="info"></div></dialog><dialog id="exp"></dialog><datalist id="names"></datalist>
+<script>
+const $=s=>document.querySelector(s);
+const _rc=Element.prototype.replaceChildren;Element.prototype.replaceChildren=function(...k){_rc.apply(this,k.flat().filter(x=>x!=null&&x!==false))};
+function el(tag,at={},...kids){const e=document.createElement(tag);for(const k in at){const v=at[k];if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k in e&&k!=='list'&&k!=='style')e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v)}e.append(...kids.flat(9).filter(x=>x!=null&&x!==false));return e}
+async function api(p,b){const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Something went wrong ('+r.status+')');return j}
+let tt;function toast(m,bad,ms){const t=$('#toast');t.textContent=m;t.className=bad?'bad':'';t.hidden=false;if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}      /* above an open window, not behind it */
+ clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||(bad?7000:3500))}
+const act=f=>async e=>{e?.preventDefault?.();const b=e?.submitter||(e?.currentTarget?.tagName==='BUTTON'?e.currentTarget:null);if(b)b.disabled=true;try{await f(e)}catch(x){toast(x.message,1)}finally{if(b)b.disabled=false}};
+const size=b=>b>=1e9?(b/1e9).toFixed(b>=1e11?0:1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB';
+const dur=s=>{s=Math.round(s);const h=s/3600|0,m=(s%3600)/60|0,z=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${z}`:`${m}:${z}`};
+const pct=p=>p>0&&p<1?'<1%':Math.round(p)+'%';const num=n=>n.toLocaleString();
+const HUE=['#f0b13c','#6fb7e9','#e98bb0','#8ed081','#c39bf0','#f08a5d','#5fd0c5','#d9d36a'];
+/* Feature files in /static add to these: PAGES.name=async()=>{}, TOOLS.push([page,label,()=>count]), SETS.push(()=>elements) */
+const PAGES={},TOOLS=[],SETS=[];
+let S=null,page='lib',F={album:'all',include:[],exclude:[],mode:'any',allow_cameo:true,sort:'new'},items=[],total=null,picked=new Set(),anchor=null,busy=false,seq=0;
+const color=id=>HUE[S.people.map(p=>p.id).sort((a,b)=>a-b).indexOf(id)%HUE.length]||HUE[0];
+const pname=id=>S.people.find(p=>p.id===id)?.name||'?';
+
+async function sync(){S=await api('summary');const on=x=>S.people.some(p=>p.id===x);for(const[o,k]of[[F,'include'],[F,'exclude'],[R,'people'],[R,'leave_out']])o[k]=(o[k]||[]).filter(on);side()}      /* people can be merged or forgotten while they are part of a filter */
+function side(){
+ const A=[['all','Everything'],['best','Best of'],['fav','Favourites'],['people','People'],['environment','Environment'],['cameo','Brief cameos'],['empty','No humans at all'],['pending','Not scanned']];
+ $('#albums').replaceChildren(...A.filter(a=>a[0]!=='pending'||S.counts.pending).map(([k,n])=>el('button',{className:'nav'+(page==='lib'&&F.album===k?' on':''),onclick:()=>{F.album=k;go('lib')}},el('span',{},n),el('small',{},k==='best'&&!S.counts.best?'':num(S.counts[k])))));
+ $('#ppl').replaceChildren(...S.people.map(p=>{const i=F.include.includes(p.id),x=F.exclude.includes(p.id);
+  return el('div',{className:'prow'+(i?' inc':x?' exc':'')},
+   el('button',{className:'nav',title:i?'Showing. Click to hide instead':x?'Hidden. Click to clear':'Click to show only files with '+p.name,'aria-pressed':String(i),onclick:()=>{if(i){F.include=F.include.filter(z=>z!==p.id);F.exclude.push(p.id)}else if(x)F.exclude=F.exclude.filter(z=>z!==p.id);else F.include.push(p.id);go('lib')}},
+    p.cover?el('img',{src:'/face/'+p.cover,alt:''}):el('i',{className:'av'}),el('span',{},p.name),el('small',{},x?'hidden':num(p.files))),
+   el('button',{className:'txt',title:'Check and edit '+p.name,'aria-label':'Edit '+p.name,onclick:()=>go('person',p.id)},'Edit'))}),
+  ...(S.people.length?[]:[el('p',{className:'dim',style:'margin:2px 8px'},'Nobody named yet. After a scan, open Name faces.')]));
+ $('#tools').replaceChildren(...[...TOOLS.filter(t=>t[0]==='find').map(([k,n])=>[k,n,'']),['reel','Highlight videos',''],['faces','Name faces',S.unknown_faces?num(S.unknown_faces):''],['jobs','Activity',''],...TOOLS.filter(t=>t[0]!=='find').map(([k,n,f])=>[k,n,f?.()??'']),['settings','Folders and settings','']].map(([k,n,c])=>el('button',{className:'nav'+(page===k?' on':''),onclick:()=>go(k)},el('span',{},n),el('small',{},String(c)))));
+ $('#names').replaceChildren(...S.people.map(p=>el('option',{value:p.name})));
+}
+let pid=null;
+function go(p,id){if(answered&&p!=='person'&&p!=='faces'){answered=0;api('regroup',{}).then(sync).then(()=>{if(page==='lib'&&!V.open&&!picked.size)load(true)}).catch(()=>{})}if(p!==page&&$('#toast button'))$('#toast').hidden=true;page=p;pid=id;chosen.clear();picked.clear();selbar();side();({lib,faces,person,jobs,reel,settings:sets,...PAGES})[p]().catch(e=>toast(e.message,1))}
+
+/* ---------- library ---------- */
+const inp=(k,at,label)=>{const e=el(at.options?'select':'input',{...at,options:undefined,'aria-label':label});if(at.options)e.append(...at.options.map(([v,t])=>el('option',{value:v},t)));e.value=F[k]??'';e.addEventListener('change',()=>{F[k]=e.value===''?null:e.value;load(true).catch(x=>toast(x.message,1))});      /* the sidebar stays as it is: redrawing it here would swallow the click that left this field */
+ return e};
+async function lib(){
+ const M=$('#main');
+ if(!S.roots.length){M.replaceChildren(el('div',{className:'empty'},el('h3',{},'Point TripSorter at your trip folder'),el('p',{},'It reads the photos and videos where they are, finds every face, and measures how long each person is on screen. Your originals stay where they are.'),el('button',{className:'pri',onclick:act(addRoot)},'Choose folder')));return}
+ const thr=S.settings.cameo_pct,out=el('output',{},thr+'%');
+ const sl=el('input',{type:'range',min:0,max:100,value:thr,'aria-label':'Cameo limit',oninput:e=>out.textContent=e.target.value+'%',onchange:act(async e=>{await api('settings',{cameo_pct:+sl.value});await sync();load(true)})});
+ const q=inp('q',{type:'search',placeholder:'File or folder name',size:18},'Search by name');
+ M.replaceChildren(
+  el('div',{className:'bar'},el('h3',{id:'ttl'},''),el('span',{className:'dim',id:'tot'},''),el('span',{className:'sp'}),el('button',{title:'Hides files you moved or deleted, and scans new ones',onclick:act(refreshFiles)},'Refresh'),el('button',{className:'pri',onclick:()=>openExport()},'Export these files')),
+  el('div',{className:'bar'},q,inp('kind',{options:[['','Photos and videos'],['photo','Photos'],['video','Videos']]},'Type'),
+   F.include.length>1&&inp('mode',{options:[['any','Any of them'],['all','All together'],['only','Only them, nobody else named']]},'How to combine people'),
+   F.include.length===1&&inp('mode',{options:[['any','With '+pname(F.include[0])],['only',pname(F.include[0])+' alone']]},'How to match'),
+   el('label',{},'On screen',inp('min_pct',{type:'number',min:0,max:100,placeholder:'0',style:'width:62px'},'Minimum percent of video'),'to',inp('max_pct',{type:'number',min:0,max:100,placeholder:'100',style:'width:68px'},'Maximum percent of video'),'%'),
+   inp('tag',{options:[['','Any object'],...S.tags.map(t=>[t.label,`${t.label} (${t.n})`])]},'Object in the picture'),
+   el('label',{},'Taken',inp('from',{type:'date'},'From date'),'to',inp('to',{type:'date'},'To date')),
+   inp('sort',{options:[['new','Newest first'],['old','Oldest first'],['most','Most people time'],['least','Least people time'],['big','Largest'],['long','Longest']]},'Sort'),
+   el('button',{className:'txt',onclick:()=>{F={album:F.album,include:[],exclude:[],mode:'any',allow_cameo:true,sort:'new'};go('lib')}},'Clear filters')),
+  el('div',{className:'bar'},el('label',{title:'People on screen for less than this share of a video count as a cameo, so the video stays in Environment'},'Cameo limit',sl,out),
+   F.exclude.length>0&&el('label',{},el('input',{type:'checkbox',checked:F.allow_cameo,onchange:e=>{F.allow_cameo=e.target.checked;load(true)}}),'Keep videos where hidden people are only a cameo')),
+  F.album==='best'&&el('div',{className:'bar'},inp('best_of',{options:[['','People and scenery'],['environment','Scenery only'],['people','People only']]},'What to show'),inp('top',{options:[['50','Top 50'],['','Top 100'],['200','Top 200'],['400','Top 400']]},'How many'),el('button',{onclick:()=>go('reel')},'Make a video')),
+  F.album==='best'&&!S.counts.best&&el('div',{className:'cl'},el('span',{style:'flex:1'},'TripSorter needs to rate your shots once before it can pick the best ones.'),el('button',{className:'pri',onclick:act(rateShots)},'Rate my shots')),
+  !S.people.length&&S.unknown_faces>0&&el('div',{className:'cl'},el('span',{style:'flex:1'},'Everything counts as Environment until you name the people you care about.'),el('button',{className:'pri',onclick:()=>go('faces')},'Name faces')),
+  el('div',{className:'grid',id:'grid'}),el('div',{id:'end',style:'height:60px'}));
+ new IntersectionObserver(e=>{if(e[0].isIntersecting)load()},{root:innerWidth>820?M:null,rootMargin:'900px'}).observe($('#end'));
+ await load(true)}
+async function refreshFiles(){const id=(await api('scan',{})).id;let j;
+ for(;;){await new Promise(r=>setTimeout(r,400));j=(await api('jobs')).find(x=>x.id===id);if(j.state!=='running'||j.phase==='Loading the AI models'||j.phase.startsWith('Reading')||j.phase==='Analysing')break}
+ const g=j.result.gone||0,a=j.result.added||0,mv=j.result.moved||0,p=j.problems.find(x=>x.error.startsWith('Folder not found'));await sync();if(page==='lib')await load(true);
+ if(p)return toast(p.name+': '+p.error,1);
+ toast(!g&&!a&&!mv?'Already up to date.':[mv&&`${num(mv)} moved ${mv===1?'file':'files'} recognised.`,g&&`${num(g)} missing ${g===1?'file':'files'} hidden.`,a&&`${num(a)} new or changed ${a===1?'file':'files'} being scanned.`].filter(Boolean).join(' '))}
+const near=e=>!!e&&e.getBoundingClientRect().top<innerHeight+900;
+async function load(reset){
+ let some=false;
+ if(busy&&!reset)return;if(!reset&&total&&items.length>=total.total.n)return;
+ busy=true;const my=++seq;try{
+ const f=Object.fromEntries(Object.entries(F).filter(([,v])=>v!==null&&v!==''));
+ const r=await api('search',{filter:f,offset:reset?0:items.length-(window.favShift?.()||0),limit:F.album==='best'?500:120});if(my!==seq||!$('#grid'))return;
+ if(reset){items=[];$('#grid').replaceChildren();if(picked.size){picked.clear();selbar()}}total=r;const at=items.length;items.push(...r.items);
+ $('#ttl').textContent={all:'Everything',people:'People',environment:'Environment',cameo:'Brief cameos',empty:'No humans at all',pending:'Not scanned',best:'Best of',fav:'Favourites'}[F.album];
+ $('#tot').textContent=`${num(r.total.n)} files, ${size(r.total.size)}`+(r.total.videos?`, ${num(r.total.videos)} videos (${dur(r.total.dur)})`:'');
+ $('#grid').append(...r.items.map((m,i)=>tile(m,at+i)));some=r.items.length>0;
+ if(!items.length)$('#grid').append(el('p',{className:'dim'},S.counts.all?'Nothing matches these filters.':'No files yet. Start a scan from Folders and settings.'));
+ }finally{if(my===seq)busy=false}
+ if(some&&my===seq&&near($('#end')))load()}      /* a big screen or a fast scroll: the end is still in view, so no new event would come */
+function tile(m,i){const a=Math.min(2.4,Math.max(.5,(m.w||4)/(m.h||3)));
+ const ck=el('input',{type:'checkbox',className:'ck','aria-label':'Select '+m.name,onclick:e=>{e.stopPropagation();const on=ck.checked;if(e.shiftKey&&anchor!=null){const[x,y]=[anchor,i].sort((p,q)=>p-q);for(let k=x;k<=y;k++)on?picked.add(items[k].id):picked.delete(items[k].id)}else on?picked.add(m.id):picked.delete(m.id);anchor=i;marks()}});
+ const t=el('div',{className:'tile',tabIndex:0,role:'button','aria-label':m.name,title:m.name,style:`flex:${a} 1 ${a*190}px;max-width:${a*330}px`,onclick:()=>open_(i),onkeydown:e=>{if(e.key==='Enter'&&e.target===t)open_(i)}},
+  m.status==='done'?el('img',{src:'/thumb/'+m.id,loading:'lazy',alt:''}):el('div',{className:'miss'},m.name+(m.error?' (could not be read)':'')),
+  m.who.length>0&&el('div',{className:'fc'},m.who.slice(0,4).map(([p])=>el('img',{src:'/face/'+S.people.find(x=>x.id===p)?.cover,title:pname(p),alt:pname(p)}))),
+  m.kind==='video'&&el('span',{className:'b'},dur(m.duration)+(m.people_pct?` · ${pct(m.people_pct)}`:'')),
+  m.kind==='video'&&m.people_pct>0&&el('span',{className:'pc',style:`width:${m.people_pct}%`}),ck);t._id=m.id;t._ck=ck;return t}
+function marks(){$('#grid')?.classList.toggle('picking',picked.size>0);document.querySelectorAll('.tile').forEach(t=>{const o=picked.has(t._id);t.classList.toggle('sel',o);t._ck.checked=o});selbar()}
+function selbar(){const b=$('#sel');b.hidden=!picked.size;if(!picked.size)return;const mv=(a,t)=>el('button',{onclick:act(async()=>{await api('override',{ids:[...picked],album:a});picked.clear();selbar();await sync();await load(true)})},t);
+ b.replaceChildren(el('b',{},num(picked.size)+' selected'),mv('people','Move to People'),mv('environment','Move to Environment'),mv(null,'Back to automatic'),el('button',{className:'pri',onclick:()=>openExport([...picked])},'Export'),el('button',{className:'txt',onclick:()=>{picked.clear();marks()}},'Clear'))}
+
+/* ---------- viewer ---------- */
+let cur=-1;const V=$('#view');V.addEventListener('close',()=>{$('#stage').replaceChildren()});
+document.addEventListener('keydown',e=>{if(!V.open||document.querySelectorAll('dialog[open]').length>1||e.target.matches?.('input,video'))return;      /* on the document: drawing a new file takes the focus away from the window */
+ if(e.key==='ArrowRight'&&cur>=0&&cur<items.length-1)open_(cur+1);if(e.key==='ArrowLeft'&&cur>0)open_(cur-1)});
+async function open_(i){cur=i;if(i>items.length-10)load();try{const m=await api('media/'+items[i].id);if(cur!==i)return;draw(m);if(!V.open)V.showModal()}catch(e){toast(e.message,1)}}
+function draw(m){
+ const vid=m.kind==='video'?el('video',{src:'/video/'+m.id,controls:true,autoplay:true,onerror:()=>toast('This browser cannot play the file. Use "Play in Windows".',1)}):el('img',{src:'/preview/'+m.id,alt:m.name});
+ const seek=t=>{vid.currentTime=t;vid.play()};
+ $('#stage').replaceChildren(el('div',{className:'med'},vid),m.kind==='video'&&m.people.length?el('div',{className:'tl'},m.people.map(p=>el('div',{},el('span',{},p.name),
+  el('div',{className:'tr',title:'Click to jump',onclick:e=>{const r=e.currentTarget.getBoundingClientRect();seek((e.clientX-r.left)/r.width*m.duration)}},p.segments.map(([a,b])=>el('i',{style:`left:${a/m.duration*100}%;width:${(b-a)/m.duration*100}%;background:${color(p.id)}`}))),
+  el('span',{className:'r'},`${pct(p.pct)}, ${dur(p.secs)}`)))):'');
+ const again=async()=>{await sync();draw(await api('media/'+m.id))};
+ const mv=(a,t)=>el('button',{className:(m.override||null)===a?'pri':'',onclick:act(async()=>{await api('override',{ids:[m.id],album:a});await again()})},t);
+ $('#info').replaceChildren(el('div',{className:'bar'},el('button',{onclick:()=>open_(cur-1),disabled:cur<=0},'Previous'),el('button',{onclick:()=>open_(cur+1),disabled:cur<0||cur>=items.length-1},'Next'),el('span',{className:'sp'}),el('button',{onclick:()=>V.close()},'Close')),
+  el('b',{className:'path'},m.name),el('div',{className:'dim'},new Date(m.taken*1000).toLocaleString()),
+  el('div',{className:'dim'},[m.w&&`${m.w} × ${m.h}`,size(m.size),m.codec?.toUpperCase(),m.fps&&Math.round(m.fps*100)/100+' fps',m.hdr&&'HDR'].filter(Boolean).join(', ')),
+  m.lat!=null&&el('div',{},el('a',{href:`https://www.openstreetmap.org/?mlat=${m.lat}&mlon=${m.lon}#map=15/${m.lat}/${m.lon}`,target:'_blank',rel:'noreferrer',style:'color:var(--acc)'},'Show on map')),
+  m.error&&el('p',{className:'err'},m.error),
+  el('div',{className:'bar',style:'margin-top:12px'},el('button',{onclick:act(()=>api('reveal',{id:m.id}))},'Show in folder'),el('button',{onclick:act(()=>api('reveal',{id:m.id,play:true}))},m.kind==='video'?'Play in Windows':'Open in Windows')),
+  el('h4',{},`Album: ${m.album==='people'?'People':'Environment'}`),el('div',{className:'bar'},mv(null,'Automatic'),mv('people','People'),mv('environment','Environment')),
+  el('h4',{},'Faces'),el('p',{className:'dim'},m.faces.length?'Click a face to name or correct it.':'No faces found.'),
+  el('div',{className:'faces'},m.faces.map(f=>el('button',{className:'face',onclick:()=>ask(f,again)},el('img',{src:'/face/'+f.id,alt:'',loading:'lazy'}),el('small',{},f.person_id?pname(f.person_id):f.ignored?'Stranger':'Unknown')))),
+  m.tags.length>0&&el('h4',{},'Also in view'),m.tags.length>0&&el('p',{className:'dim'},m.tags.map(t=>t.label).join(', ')))}
+function ask(f,done){const n=el('input',{list:'names',placeholder:'Name',value:'',autocomplete:'off'});const d=el('dialog',{onclose:()=>d.remove()},el('div',{className:'cl',style:'border:0;padding:0;margin:0'},el('img',{src:'/face/'+f.id,alt:'',style:'width:110px;border-radius:8px'}),
+  el('form',{onsubmit:act(async()=>{await api('people/assign',{name:n.value,tracks:[f.id]});d.close();await done()})},n,el('button',{className:'pri'},'Save name'),f.person_id&&el('button',{type:'button',onclick:act(async()=>{await api('people/reject',{person:f.person_id,tracks:[f.id]});d.close();await done()})},'Not '+pname(f.person_id)),el('button',{type:'button',onclick:()=>d.close()},'Cancel'))));document.body.append(d);d.showModal();n.focus()}
+
+/* ---------- highlights ---------- */
+const R0={theme:'mix',people_share:50,people:[],leave_out:[],use:'both',seconds:60,shape:'tall',fit:'auto',pace:'normal',sound:'mix',music:'',title:'',dates:true,days:true,fades:true,slow:true,quality:'1080',fps:30};
+let R={...R0},RI=null,rl=null;try{R={...R0,...JSON.parse(localStorage.tripReel||'{}')}}catch{}
+const MB=()=>{try{localStorage.tripReel=JSON.stringify({...R,title:''})}catch{}};
+async function rateShots(){if(!S.extras.rate)return needFile('Best of, highlight videos and search','clip_b32.onnx');await api('highlights/rate',{});go('jobs')}
+function needFile(what,file){const d=el('dialog',{onclose:()=>d.remove()},el('h3',{},'One more file is needed'),el('p',{},`${what} need the model ${file}, which is not on this PC yet. Run "1 - Install" again to download it, or copy it into this folder:`),el('p',{className:'path',style:'user-select:text'},S.extras.folder),el('p',{className:'dim'},'Everything else works without it: faces, albums, export and duplicates.'),el('div',{className:'bar',style:'margin:0;justify-content:flex-end'},el('button',{className:'pri',onclick:()=>d.close()},'OK')));document.body.append(d);d.showModal()}
+let following=0;
+async function follow(id){following=id;try{return await follow_(id)}finally{if(following===id)following=0}}
+/* The page was reloaded while something was being made: show how far it is again. */
+async function resume(){if(following)return;const j=(await api('jobs')).find(x=>x.state==='running'&&['plan','reel'].includes(x.kind));if(!j||following||page!=='reel'||!$('#rst'))return;
+ const r=await follow(j.id);if(r.state==='done'){if(page==='reel')await reel();toast(`${j.title}: finished.`)}}
+async function follow_(id){for(;;){await new Promise(r=>setTimeout(r,500));const j=(await api('jobs')).find(x=>x.id===id);if(page==='reel'&&$('#rst'))$('#rst').replaceChildren(el('span',{},j.phase+(j.total?` ${Math.round(j.done/j.total*100)}%`:'')),el('progress',{max:j.total||1,value:j.done,style:'max-width:260px'}),el('button',{onclick:act(()=>api(`jobs/${id}/cancel`,{}))},'Stop'));if(j.state!=='running'){$('#rst')?.replaceChildren();if(j.state==='failed')throw Error(j.problems.at(-1)?.error||'That did not work');return j}}}
+async function reel(open){
+ const d=await api('highlights');if(page!=='reel')return;rl=d;const M=$('#main');
+ if(!d.rated){M.replaceChildren(el('div',{className:'empty'},el('h3',{},'Turn the trip into a video'),el('p',{},`First, TripSorter looks once at all ${num(d.files)} files and rates how good each moment looks. Then you choose what goes in, and it picks a varied set of shots across the whole trip.`),el('button',{className:'pri',onclick:act(rateShots)},'Rate my shots')));return}
+ if(open!=null)RI=open;const h=d.items.find(x=>x.id===RI);if(!h)RI=null;else if(open!=null){R={...R0,...h.opts}}
+ const redraw=()=>reel().catch(e=>toast(e.message,1)),set=(k,v)=>{R[k]=v;MB()};
+ const seg=(k,opts,after)=>el('div',{className:'seg',role:'group'},opts.map(([v,t])=>el('button',{type:'button',className:String(R[k])===String(v)?'on':'','aria-pressed':String(String(R[k])===String(v)),onclick:()=>{set(k,v);redraw()}},t)));
+ const sel=(k,opts)=>{const e=el('select',{'aria-label':k,onchange:()=>{set(k,e.value);redraw()}},opts.map(([v,t])=>el('option',{value:v},t)));e.value=String(R[k]);return e};
+ const chk=(k,t)=>el('label',{className:'opt'},el('input',{type:'checkbox',checked:!!R[k],onchange:e=>set(k,e.target.checked)}),el('span',{},t));
+ const line=(t,...c)=>el('div',{className:'rl'},el('b',{},t),el('div',{},c));
+ const who=S.people.map(p=>{const st=R.people.includes(p.id)?'inc':R.leave_out.includes(p.id)?'exc':'';return el('button',{type:'button',className:'who '+st,title:st==='inc'?'Featured. Click to leave out':st==='exc'?'Left out. Click to clear':'Click to feature',onclick:()=>{const a=R.people.filter(x=>x!==p.id),b=R.leave_out.filter(x=>x!==p.id);if(!st)a.push(p.id);if(st==='inc')b.push(p.id);set('people',a);set('leave_out',b);redraw()}},p.cover?el('img',{src:'/face/'+p.cover,alt:''}):el('i',{className:'av'}),p.name)});
+ const share=el('output',{},R.people_share+'% people'),ti=el('input',{value:R.title||'',maxLength:60,placeholder:'For example: Two weeks by the sea',style:'width:100%',oninput:()=>set('title',ti.value)});
+ const day=t=>{const x=new Date(t*1000);return`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+ const dt=(k,l)=>{const e=el('input',{type:'date',min:day(d.first),max:day(d.last),value:R[k]||'','aria-label':l,onchange:()=>set(k,e.value||null)});return e};
+ const makePlan=(id,keep)=>act(async()=>{MB();const o={...R};if(!o.from)delete o.from;if(!o.to)delete o.to;const j=await follow((await api('highlights/plan',{opts:o,id,keep,name:id?undefined:(R.title||'').trim()||undefined})).id);if(j.state==='done'){await reel(j.result.id);$('.story')?.previousElementSibling.previousElementSibling.scrollIntoView({behavior:'smooth'})}});
+ const old=d.files-d.rated;
+ M.replaceChildren(el('div',{className:'bar'},el('h3',{},'Highlight videos'),el('span',{className:'sp'}),h&&el('button',{onclick:()=>{RI=null;R={...R,title:''};redraw()}},'New video')),
+  old>0&&el('div',{className:'cl'},el('span',{style:'flex:1'},`${num(old)} files are not rated yet and will not be used.`),el('button',{onclick:act(rateShots)},'Rate them')),
+  d.starred_documents.length>0&&el('div',{className:'cl'},el('span',{},`${num(d.starred_documents.length)} starred ${d.starred_documents.length===1?'photo is':'photos are'} left out of videos because ${d.starred_documents.length===1?'it looks':'they look'} like a ticket or document:`),d.starred_documents.slice(0,8).map(m=>el('button',{onclick:()=>openMedia(m.id)},m.name))),
+  d.items.length>0&&el('div',{className:'reels'},d.items.map(x=>el('button',{className:'reel'+(x.id===RI?' on':''),onclick:act(()=>reel(x.id))},x.items[0]&&el('img',{src:`/shot/${x.items[0].media}/${x.items[0].t}?turn=${x.items[0].turn||0}`,alt:''}),el('b',{},x.name),el('small',{},dur(x.items.reduce((a,i)=>a+i.dur,0))+(x.ready?', ready':', draft'))))),
+  el('div',{className:'rform'},
+   line('Show',seg('theme',[['environment','Scenery only'],['mix','Mix'],['people','People only']]),R.theme==='mix'&&el('label',{className:'dim',style:'display:flex;gap:8px;align-items:center'},el('input',{type:'range',min:10,max:90,step:10,value:R.people_share,oninput:e=>share.textContent=e.target.value+'% people',onchange:e=>set('people_share',+e.target.value)}),share)),
+   S.people.length>0&&line('Who',who,el('p',{className:'dim'},R.theme==='environment'?'Scenery never shows anyone you named.':R.people.length||R.leave_out.length?'Highlighted people are featured, crossed-out people never appear.':'Anyone you named. Click once to feature someone, twice to leave them out.')),
+   line('From',dt('from','From date'),el('span',{className:'dim'},'to'),dt('to','To date'),seg('use',[['both','Photos and videos'],['videos','Videos only'],['photos','Photos only']])),
+   line('Length',seg('seconds',[[30,'30 s'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']]),seg('pace',[['calm','Calm'],['normal','Normal'],['fast','Fast']])),
+   line('Shape',seg('shape',[['tall','Vertical: Reels, TikTok, stories'],['wide','Wide: YouTube, TV'],['square','Square']]),el('label',{className:'dim',style:'display:flex;gap:8px;align-items:center'},'If a shot has another shape',sel('fit',[['auto','Decide for me'],['blur','Show all of it over a blurred edge'],['fill','Crop to fill']]))),
+   line('Sound',el('button',{type:'button',onclick:act(async()=>{const x=await api('pick',{music:true});if(x.path){set('music',x.path);redraw()}})},R.music?'Change music':'Choose music'),R.music&&el('span',{className:'path'},R.music.split(/[\\/]/).pop()),R.music&&el('button',{type:'button',className:'txt',onclick:()=>{set('music','');redraw()}},'Remove'),R.music&&seg('sound',[['mix','Music and real sound'],['music','Music only'],['original','Real sound only']]),el('p',{className:'dim'},R.music?'Cuts follow the beat. Sites like YouTube and Instagram may mute or block music you do not have the rights to. To use their own music library, choose Real sound only and add the song there.':'Without music, the video uses the real sound of your clips. Pick a song from your PC and the cuts will follow its beat.')),
+   line('Title',ti),
+   line('Extras',chk('dates','Trip dates under the title'),chk('days','Day labels, like "Day 3"'),chk('fades','Soft fades between shots'),chk('slow','Slow motion for scenery filmed at 60 fps')),
+   line('Quality',seg('quality',[['1080','Full HD, best for sharing'],['4k','4K, slower and much larger']]),seg('fps',[[30,'30 fps'],[60,'60 fps']])),
+   el('div',{className:'bar',style:'margin:14px 0 0'},el('button',{className:'pri',onclick:makePlan(null,[])},h?'Pick shots for a new video':'Pick the best shots'),h&&el('button',{title:'Keeps pinned shots and finds others for the rest',onclick:makePlan(h.id,(h.items||[]).filter(i=>i.pin))},'Pick again with these settings'),el('div',{id:'rst',className:'bar',style:'margin:0'}))),
+  h&&story(h));
+ resume().catch(e=>toast(e.message,1));
+}
+function story(h){
+ const T=h.items.reduce((a,i)=>a+i.dur,0),opts=()=>{const o={...R};if(!o.from)delete o.from;if(!o.to)delete o.to;return o};
+ const keep=async(items,relay)=>{const x=await api(`highlights/${h.id}/save`,{items,opts:opts(),relay});Object.assign(h,x);await reel()};
+ const render=draft=>act(async()=>{await api(`highlights/${h.id}/save`,{items:h.items,opts:opts(),name:(R.title||'').trim()||h.name,relay:true});const j=await follow((await api(`highlights/${h.id}/render`,{draft})).id);if(j.state==='done'){if(page==='reel'){await reel();watch(h.id,draft)}if(!draft||page!=='reel')toast(draft?'The preview is ready under Highlight videos.':'Your video is ready in the Highlights folder.')}});
+ let from=null;const at=[];let sum=0;h.items.forEach(i=>{at.push(sum);sum+=i.dur});
+ const tile=(it,k)=>{const move=d=>act(async()=>{const a=[...h.items];const[x]=a.splice(k,1);a.splice(k+d,0,x);await keep(a,true)});
+  const t=el('div',{className:'shot'+(it.pin?' pin':''),draggable:true,ondragstart:e=>{from=k;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','')},ondragover:e=>{if(from!=null){e.preventDefault();t.classList.add('over')}},ondragleave:()=>t.classList.remove('over'),ondrop:act(async e=>{if(from==null||from===k)return;const a=[...h.items];const[x]=a.splice(from,1);a.splice(k,0,x);from=null;await keep(a,true)})},
+   el('button',{className:'im',title:'Open this file',onclick:act(async()=>{await openMedia(it.media);const v=$('#stage video');if(v)v.currentTime=it.t})},el('img',{src:`/shot/${it.media}/${it.t}?turn=${it.turn||0}`,alt:it.scene,loading:'lazy',draggable:false})),
+   el('span',{className:'n'},dur(at[k])),el('small',{},`${it.dur.toFixed(1)} s${it.slow?', slow':''}${it.kind==='photo'?', photo':''}`),
+   el('div',{className:'ops'},el('button',{title:'Move earlier','aria-label':'Move earlier',disabled:!k,onclick:move(-1)},'‹'),el('button',{title:'Find a different shot from the same part of the trip',onclick:act(async()=>{h.items=(await api(`highlights/${h.id}/swap`,{index:k})).items;await reel()})},'Swap'),el('button',{title:'Keep this shot when picking again','aria-pressed':String(!!it.pin),onclick:act(()=>keep(h.items.map((x,j)=>j===k?{...x,pin:!x.pin}:x)))},it.pin?'Pinned':'Pin'),el('button',{title:'Turn this shot a quarter','aria-label':'Rotate',onclick:act(async()=>{h.items=(await api(`highlights/${h.id}/turn`,{index:k})).items;await reel()})},'↻'),el('button',{title:'Remove this shot','aria-label':'Remove',onclick:act(()=>keep(h.items.filter((_,j)=>j!==k),true))},'×'),el('button',{title:'Move later','aria-label':'Move later',disabled:k===h.items.length-1,onclick:move(1)},'›')));return t};
+ return el('section',{},el('div',{className:'bar',style:'margin-top:26px'},el('h3',{},h.name),el('span',{className:'dim'},`${h.items.length} shots, ${dur(T)}`),el('span',{className:'sp'}),h.preview&&el('button',{className:'txt',onclick:()=>watch(h.id,true)},'Play last preview'),h.ready&&el('button',{onclick:()=>watch(h.id,false)},'Play video'),h.ready&&el('button',{onclick:act(()=>api('reveal',{highlight:h.id}))},'Show in folder'),el('button',{onclick:render(true)},'Quick preview'),el('button',{className:'pri',onclick:render(false)},'Make the video'),el('button',{className:'txt err',onclick:act(async()=>{if(confirm('Remove this project? A finished video file stays in the Highlights folder.')){await api(`highlights/${h.id}/delete`,{});RI=null;await reel()}})},'Remove')),
+  el('p',{className:'dim'},'In trip order. Drag to rearrange, swap what you do not like, and pin what must stay.'),el('div',{className:'story'},h.items.map(tile)))}
+function watch(id,draft){const d=el('dialog',{className:'watch',onclose:()=>{d.querySelector('video').pause();d.remove()}},el('video',{src:`/highlight/${id}?draft=${draft?1:0}&v=${Date.now()}`,controls:true,autoplay:true}),el('div',{className:'bar',style:'margin:10px 0 0'},el('span',{className:'dim'},draft?'Quick preview in low resolution':'Finished video, without location data'),el('span',{className:'sp'}),el('button',{onclick:()=>d.close()},'Close')));document.body.append(d);d.showModal()}
+
+/* ---------- people ---------- */
+/* One selection for the whole page: click faces anywhere, then say who they are in the bar below. */
+let chosen=new Set(),lastFace=null,answered=0,notWho=null;
+function faceGrid(list,limit=48){const box=el('div',{className:'faces'});let shown=0;
+ const more=el('button',{type:'button',className:'txt',onclick:()=>add(200)});
+ function add(n){box.append(...list.slice(shown,shown+n).map(([id,mid,label,odd])=>{const b=el('button',{type:'button',className:'face good'+(chosen.has(id)?' sel':''),title:'Click to select, double-click to see where it is from','aria-pressed':'false',
+   onclick:e=>{const all=[...box.querySelectorAll('.face')],on=!chosen.has(id);if(e.shiftKey&&lastFace&&all.includes(lastFace)){const[x,y]=[all.indexOf(lastFace),all.indexOf(b)].sort((p,q)=>p-q);all.slice(x,y+1).forEach(f=>mark(f,true))}else mark(b,on);lastFace=b;chosenBar()},
+   ondblclick:()=>openMedia(mid)},el('img',{src:'/face/'+id,alt:'',loading:'lazy',draggable:false}),label&&el('small',{className:odd?'err':''},label));b._id=id;return b}));shown=Math.min(list.length,shown+n);more.textContent=`Show ${num(Math.min(200,list.length-shown))} more`;more.hidden=shown>=list.length}
+ add(limit);
+ const all=el('button',{type:'button',className:'txt',onclick:()=>{while(shown<list.length)add(500);const f=[...box.querySelectorAll('.face')],on=f.some(x=>!chosen.has(x._id));f.forEach(x=>mark(x,on));chosenBar()}},'Select all');
+ return{box,all,more}}
+function mark(b,on){on?chosen.add(b._id):chosen.delete(b._id);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on))}
+async function openMedia(id){try{const m=await api('media/'+id);cur=-1;draw(m);if(!V.open)V.showModal()}catch(e){toast(e.message,1)}}
+async function answer(action,body,msg){const ids=[...chosen];await api('faces/decide',{action,tracks:ids,...body});answered+=ids.length;gone(ids);chosen.clear();await sync();chosenBar();undoToast(msg(ids.length))}
+function gone(ids){const s=new Set(ids);document.querySelectorAll('.face').forEach(f=>{if(s.has(f._id))f.remove()});document.querySelectorAll('#main .fr').forEach(r=>{if(!r.querySelector('.face'))r.remove()})}
+function undoToast(m,times=1){toast(m,0,10000);$('#toast').append(' ',el('button',{style:'margin-left:10px',onclick:act(async()=>{for(;times>0;times--)await api('faces/undo',{});$('#toast').hidden=true;await sync();page==='person'?go('person',pid):page==='faces'&&await faces()})},'Undo'))}
+function chosenBar(){const b=$('#sel');if(page!=='faces'&&page!=='person')return;b.hidden=!chosen.size;if(!chosen.size)return;
+ const n=el('input',{list:'names',placeholder:'New name',size:12,autocomplete:'off','aria-label':'New name'});const who=name=>answer('person',{name},k=>`${k} ${k===1?'face':'faces'} saved as ${name}.`);
+ b.replaceChildren(el('b',{},num(chosen.size)+' selected. Who?'),el('div',{className:'chips'},S.people.map(p=>el('button',{onclick:act(()=>who(p.name))},p.cover&&el('img',{src:'/face/'+p.cover,alt:''}),p.name))),
+  el('form',{style:'display:flex;gap:6px',onsubmit:act(()=>who(n.value.trim()))},n,el('button',{},'Save')),
+  notWho&&el('button',{onclick:act(()=>answer('not',{person:notWho},k=>`${k} removed from ${pname(notWho)}.`))},'Not '+pname(notWho)),
+  el('button',{onclick:act(()=>answer('stranger',{},k=>`${k} marked as ${k===1?'a stranger':'strangers'}.`))},k1(chosen.size)),
+  el('button',{className:'txt',onclick:()=>{chosen.clear();document.querySelectorAll('.face.sel').forEach(f=>mark(f,false));chosenBar()}},'Clear'))}
+const k1=n=>n===1?'Stranger':'Strangers';
+async function again(){await api('regroup',{});answered=0;await sync()}
+async function faces(){
+ chosen.clear();lastFace=null;notWho=null;$('#sel').hidden=true;const d=await api('faces');if(page!=='faces')return;
+ const total=d.ask.reduce((a,x)=>a+x.faces.length,0);
+ const row=(title,list,extra)=>{const g=faceGrid(list);return el('section',{className:'cl fr'},el('div',{className:'bar',style:'width:100%;margin:0'},title,g.all,extra?.(g),el('span',{className:'sp'}),g.more),g.box)};
+ $('#main').replaceChildren(el('div',{className:'bar'},el('h3',{},'Name faces'),el('span',{className:'sp'}),el('button',{className:'pri',onclick:act(async()=>{const b=S.people.reduce((a,p)=>a+p.files,0);await again();const now=S.people.reduce((a,p)=>a+p.files,0);await faces();toast(now>b?`Found people in ${num(now-b)} more places.`:'Matched again. Nothing new was certain enough.')})},'Match again with my answers')),
+  el('p',{className:'dim'},'Click the faces that belong together, in any row, then choose the name below. Hold Shift to select a range. Double-click a face to see the photo or video it came from.'),
+  total>0&&el('h4',{},`Is this them? (${num(total)})`),total>0&&el('p',{className:'dim'},'These resemble someone you named, but not enough to be sure. Most likely ones come first.'),
+  d.ask.map(x=>row([el('img',{className:'av',src:'/face/'+S.people.find(p=>p.id===x.person)?.cover,alt:''}),el('b',{},`More of ${pname(x.person)}?`),el('span',{className:'dim'},num(x.faces.length))],x.faces,
+   g=>[el('button',{type:'button',title:'Saves the selected faces as this person and removes the rest from this list',onclick:act(async()=>{const mine=x.faces.map(f=>f[0]).filter(i=>document.contains(g.box)&&[...g.box.querySelectorAll('.face')].some(f=>f._id===i)),yes=mine.filter(i=>chosen.has(i)),no=mine.filter(i=>!chosen.has(i)),nm=pname(x.person);
+     if(!yes.length&&!confirm(`None selected. Are none of the ${no.length} faces shown ${nm}?`))return;
+     if(no.length)await api('faces/decide',{action:'not',person:x.person,tracks:no});if(yes.length)await api('faces/decide',{action:'person',name:nm,tracks:yes});answered+=mine.length;yes.forEach(i=>chosen.delete(i));gone(mine);chosenBar();await sync();undoToast(`${yes.length} saved as ${nm}, ${no.length} ruled out.`,(no.length>0)+(yes.length>0))})},'Selected are '+pname(x.person)+', the rest shown are not')])),
+  d.check.length>0&&el('div',{className:'cl'},el('span',{},'Some faces you named look like someone else, probably from a mixed row. Check:'),d.check.map(([p,n])=>el('button',{onclick:()=>go('person',p)},`${pname(p)} (${n})`))),
+  d.rows.length>0&&el('h4',{},'Not named yet'),d.rows.length>0&&el('p',{className:'dim'},'Faces that look alike share a row. If a row mixes people, select one person at a time.'),
+  d.rows.map(f=>row([el('span',{className:'dim'},`${num(f.length)} faces in ${num(new Set(f.map(x=>x[1])).size)} files`)],f)),
+  d.single.length>0&&el('h4',{},'Seen once'),d.single.length>0&&row([el('span',{className:'dim'},num(d.single.length)+' faces')],d.single),
+  d.unclear>0&&el('p',{className:'dim'},`${num(d.unclear)} faces are left out because they are too blurred, turned away or hidden for anyone to be recognised.`),
+  !total&&!d.rows.length&&!d.single.length&&el('div',{className:'empty'},el('h3',{},'No faces waiting'),el('p',{},'Faces appear here after a scan finishes.')))}
+async function person(){
+ const p=S.people.find(x=>x.id===pid);if(!p)return go('lib');const fs=await api(`people/${pid}/faces`);if(page!=='person')return;chosen.clear();lastFace=null;notWho=pid;$('#sel').hidden=true;
+ const nm=el('input',{value:p.name,'aria-label':'Name'});
+ const part=(title,note,l)=>{if(!l.length)return;const g=faceGrid(l,120);return el('section',{className:'fr'},el('div',{className:'bar',style:'margin:20px 0 6px'},el('b',{},`${title} (${num(l.length)})`),g.all,g.more),el('p',{className:'dim',style:'margin-top:0'},note),g.box)};
+ const odd=fs.filter(f=>f.odd),auto=fs.filter(f=>f.source!=='user'),mine=fs.filter(f=>f.source==='user'&&!f.odd);
+ $('#main').replaceChildren(el('form',{className:'bar',onsubmit:act(async()=>{const t=nm.value.trim().replace(/\s+/g,' '),o=S.people.find(x=>x.id!==pid&&x.name.toLowerCase()===t.toLowerCase());if(o&&!confirm(`You already have someone called ${o.name}. Merge ${p.name} into ${o.name}? All their faces become one person, which you can only undo by sorting them apart with "Split into groups".`))return;const r=await api(`people/${pid}/rename`,{name:nm.value});await sync();go('person',r.id)})},nm,el('button',{},'Rename'),el('span',{className:'dim'},`${num(p.files)} files, ${dur(p.secs)} on screen in videos`),el('span',{className:'sp'}),el('button',{type:'button',className:'txt err',onclick:act(async()=>{if(confirm(`Forget ${p.name}? Your files are not touched, but the name and its corrections are removed.`)){await api(`people/${pid}/delete`,{});F.include=F.include.filter(x=>x!==pid);F.exclude=F.exclude.filter(x=>x!==pid);await sync();go('lib')}})},'Forget this person')),
+  el('p',{className:'dim'},`Select faces, then choose who they really are, or "Not ${p.name}". Choosing ${p.name} confirms them. Renaming to an existing name merges the two.`),
+  part('Check these',`You named these, but they look like someone else. They are not used for matching until you decide. If they really are ${p.name}, select them and choose ${p.name}.`,odd.map(f=>[f.id,f.media_id,'looks different',true])),
+  part('Found automatically','Least certain first.',auto.map(f=>[f.id,f.media_id,Math.round(f.sim*100)+'%'])),
+  part('Named by you','',mine.map(f=>[f.id,f.media_id])))}
+
+/* ---------- export ---------- */
+let P={dest:'',layout:'albums',link:false,vm:'encode',codec:'hevc',height:'1080',quality:'balanced',cpu:true,pm:'fit',max:8,fmt:'jpeg'};try{P={...P,...JSON.parse(localStorage.tripExport||'{}')}}catch{}
+function openExport(ids){const D=$('#exp'),r=(n,v,t,sub)=>[el('label',{className:'opt'},el('input',{type:'radio',name:n,checked:P[n]===v,onchange:()=>{P[n]=v;openExport(ids)}}),el('span',{},t)),P[n]===v&&sub];
+ const s=(k,l,o)=>{const e=el('select',{onchange:()=>P[k]=e.value},o.map(([v,t])=>el('option',{value:v},t)));e.value=P[k];return el('label',{},l,e)};
+ const n=ids?ids.length:total?.total.n||0,dest=el('input',{value:P.dest,placeholder:'D:\\Trip sorted',style:'flex:1','aria-label':'Destination folder',oninput:()=>P.dest=dest.value});
+ const mx=el('input',{type:'number',min:.2,max:100,step:.1,value:P.max,style:'width:90px',oninput:()=>P.max=+mx.value});
+ D.replaceChildren(el('form',{onsubmit:act(async()=>{await api('export',{ids,filter:ids?undefined:Object.fromEntries(Object.entries(F).filter(([,v])=>v!==null&&v!=='')),dest:P.dest,options:{layout:P.layout,link:P.link,videos:{mode:P.vm,codec:P.codec,height:+P.height,quality:P.quality,cpu_too:P.cpu},photos:{mode:P.pm,max_mb:P.max,format:P.fmt}}});try{localStorage.tripExport=JSON.stringify(P)}catch{}D.close();go('jobs')})},
+  el('h3',{style:'margin-bottom:4px'},`Export ${num(n)} ${n===1?'file':'files'}`),el('p',{className:'dim',style:'margin-top:0'},'Originals stay exactly as they are. Dates and location are kept.'),
+  el('fieldset',{},el('legend',{},'Destination'),el('div',{style:'display:flex;gap:8px'},dest,el('button',{type:'button',onclick:act(async()=>{const x=await api('pick',{});if(x.path){P.dest=x.path;openExport(ids)}})},'Browse'))),
+  el('fieldset',{},el('legend',{},'Folders'),r('layout','albums','People and Environment'),r('layout','person','One folder per person, plus Environment'),r('layout','source','Same folders as the originals'),r('layout','flat','Everything in one folder')),
+  el('fieldset',{},el('legend',{},'Videos'),r('vm','original','Keep as they are'),r('vm','encode','Compress, same frame rate as the source',el('div',{className:'sub'},s('codec','Format',[['hevc','HEVC (balanced)'],['av1','AV1 (smallest)'],['h264','H.264 (plays everywhere)']]),s('height','Resolution',[['720','720p'],['1080','1080p'],['1440','1440p'],['2160','4K'],['0','Same as source']]),s('quality','Quality',[['high','Near lossless'],['balanced','Balanced'],['small','Smaller file']]),el('label',{style:'display:flex;align-items:center;gap:8px'},el('input',{type:'checkbox',checked:P.cpu,onchange:e=>P.cpu=e.target.checked}),'Encode on the CPU as well as the GPU'))),
+   P.vm==='encode'&&P.codec==='h264'&&el('p',{className:'dim',style:'margin:8px 0 0 25px'},'HDR videos become standard color in H.264. HEVC and AV1 keep HDR.')),
+  el('fieldset',{},el('legend',{},'Photos'),r('pm','original','Keep as they are'),r('pm','fit','Shrink only the ones over a size limit',el('div',{className:'sub'},el('label',{},'Limit (MB)',mx),s('fmt','Format',[['jpeg','JPEG'],['webp','WebP']])))),
+  (P.vm==='original'||P.pm==='original')&&el('label',{className:'opt',style:'margin-bottom:16px'},el('input',{type:'checkbox',checked:P.link,onchange:e=>P.link=e.target.checked}),el('span',{},'Link instead of copying unchanged files. Uses no extra space on the same drive, but editing a linked file edits the original.')),
+  el('div',{className:'bar',style:'margin:0;justify-content:flex-end'},el('button',{type:'button',onclick:()=>D.close()},'Cancel'),el('button',{className:'pri',disabled:!n},'Start export'))));if(!D.open)D.showModal()}
+
+/* ---------- activity ---------- */
+async function jobs(){$('#main').replaceChildren(el('h3',{},'Activity'),el('div',{className:'meters',id:'met'}),el('div',{id:'jl'}));await tick()}
+let ran=false;const opened=new Set();
+async function tick(){let J;try{J=await api('jobs')}catch{$('#mini').replaceChildren(el('span',{className:'err'},'TripSorter has stopped. Start it again from its shortcut.'));return}
+ const r=J.find(j=>j.state==='running');
+ $('#mini').replaceChildren(...(r?[el('button',{className:'nav',onclick:()=>go('jobs')},el('span',{},r.phase)),el('progress',{max:r.total||1,value:r.done})]:[]));
+ if(ran&&!r){await sync();if(page==='lib'&&!V.open&&!picked.size&&$('#main').scrollTop<200&&!document.activeElement.matches('#main input'))lib();      /* never pull the list away under someone who is reading or typing */
+ if(page==='faces'&&!chosen.size&&!V.open)faces()}ran=!!r;
+ if(page!=='jobs')return;const s=await api('system'),g=s.gpu,m=(l,v,x)=>el('div',{},el('span',{className:'dim'},l),el('b',{},v),el('progress',{max:100,value:x}));
+ $('#met')?.replaceChildren(m('CPU',Math.round(s.cpu)+'%',s.cpu),m('Memory',`${Math.round(s.ram)} of ${Math.round(s.ram_total)} GB`,s.ram/s.ram_total*100),...(g?[m('GPU compute',g.cuda+'%',g.cuda),m('GPU decoder',g.decode+'%',g.decode),m('GPU encoder',g.encode+'%',g.encode),m('GPU memory',`${(g.mem/1024).toFixed(1)} of ${Math.round(g.mem_total/1024)} GB`,g.mem/g.mem_total*100)]:[]),el('div',{},el('span',{className:'dim'},'AI runs on'),el('b',{className:s.ai==='CPU'?'err':''},{CUDA:'GPU (CUDA)',Dml:'GPU (DirectML)'}[s.ai]||s.ai),g&&el('span',{className:'dim'},`${g.name}, ${g.temp} °C`)));
+ $('#jl')?.replaceChildren(...(J.length?J.map(j=>el('section',{className:'job'},el('div',{className:'bar',style:'margin-bottom:8px'},el('b',{},j.title),el('span',{className:'dim'},j.state==='running'?j.phase:{done:'Finished',cancelled:'Stopped',failed:'Failed'}[j.state]),el('span',{className:'sp'}),j.state==='running'&&el('button',{onclick:act(()=>api(`jobs/${j.id}/cancel`,{}))},'Stop'),j.state!=='running'&&j.result.dest&&el('button',{onclick:act(()=>api('reveal',{path:j.result.dest}))},'Open folder')),
+  el('progress',{max:j.total||1,value:j.state==='done'?j.total||1:j.done}),
+  el('div',{className:'dim'},[`${num(j.done)} of ${num(j.total)} ${j.result.unit||'files'}`,j.skipped&&`${num(j.skipped)} already done`,'time '+dur(j.elapsed),j.eta!=null&&'about '+dur(j.eta)+' left',j.result.after&&`${size(j.result.before)} became ${size(j.result.after)}`,j.result.encoder,j.result.note].filter(Boolean).join(' · ')),
+  j.active.map(a=>el('div',{style:'display:grid;grid-template-columns:1fr 160px;gap:12px;align-items:center'},el('span',{className:'path'},a.name),a.frac?el('progress',{max:1,value:a.frac}):'')),
+  j.problems.length>0&&el('details',{open:j.state==='failed'||opened.has(j.id),ontoggle:e=>e.target.open?opened.add(j.id):opened.delete(j.id)},el('summary',{className:'err'},`${num(j.problems.length)} could not be processed`),j.problems.map(p=>el('p',{className:'path',style:'margin:6px 0'},el('b',{},p.name),el('br'),el('span',{className:'dim'},p.error)))))):[el('p',{className:'dim'},'Nothing has run yet.')]))}
+setInterval(()=>{if(!document.hidden)tick().catch(()=>{})},1500);
+
+/* ---------- settings ---------- */
+async function addRoot(){const r=await api('pick',{});if(r.path)await addPath(r.path)}
+async function addPath(p){await api('roots/add',{path:p});await api('scan',{});await sync();go('jobs')}
+async function sets(){const s=S.settings,save=k=>act(async e=>{const t=e.currentTarget??e.target;S.settings=await api('settings',{[k]:t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value});toast('Saved');await sync()});
+ const row=(t,d,c)=>el('div',{className:'set'},el('div',{},el('b',{},t),el('p',{},d)),el('div',{className:'v'},c));
+ const rng=(k,a,b,st,u,f=1)=>{const o=el('output',{},Math.round(s[k]*f*100)/100+u);return[el('input',{type:'range',min:a,max:b,step:st,value:s[k],'aria-label':k,oninput:e=>o.textContent=Math.round(e.target.value*f*100)/100+u,onchange:save(k)}),o]};
+ const p=el('input',{placeholder:'Or paste a folder path',size:34,'aria-label':'Folder path'});
+ $('#main').replaceChildren(el('h3',{},'Folders and settings'),el('h4',{},'Folders'),...S.roots.map(r=>el('div',{className:'bar',style:'margin:0'},el('span',{className:'path'},r),el('button',{className:'txt',onclick:act(async()=>{if(confirm('Remove this folder from the library? The files stay on your drive, but names given to faces found in it are lost.')){await api('roots/remove',{path:r});await sync();go('settings')}})},'Remove'))),
+  el('div',{className:'bar',style:'margin-top:10px'},el('button',{className:S.roots.length?'':'pri',onclick:act(addRoot)},'Add folder'),el('form',{className:'bar',style:'margin:0',onsubmit:act(()=>addPath(p.value))},p,el('button',{},'Add'))),
+  S.roots.length>0&&el('div',{className:'bar'},el('button',{className:'pri',onclick:act(async()=>{await api('scan',{});go('jobs')})},'Scan for new files'),el('button',{onclick:act(async()=>{if(confirm('Analyse every file again? This takes as long as the first scan. The names you gave are kept.')){await api('scan',{all:true});go('jobs')}})},'Analyse everything again')),
+  el('h4',{},'Performance'),row('Power','Smart keeps part of the PC free for you and slows down more when you are busy. Balanced runs far fewer files at once. Full blast takes everything. The number of files at once changes with the next scan.',(()=>{const e=el('select',{onchange:save('power')},el('option',{value:'smart'},'Smart'),el('option',{value:'max'},'Full blast'),el('option',{value:'balanced'},'Balanced'));e.value=s.power;return e})()),
+  row('Keep free for me','Share of the CPU and GPU that Smart and Balanced leave alone. Takes effect right away, even during a scan.',rng('headroom',5,60,5,'%')),row('Frames checked per second','More frames measure screen time more finely. Applies to the next scan.',rng('sample_fps',.5,10,.5,'')),row('Look for distant faces','Checks each frame a second time at high resolution. Applies to the next scan.',el('input',{type:'checkbox',checked:s.thorough,onchange:save('thorough')})),
+  el('h4',{},'Recognition'),row('Match strictness','Raise it if strangers get mistaken for friends. Lower it if friends are missed.',rng('match_threshold',.25,.7,.01,'%',100)),
+  row('Cameo limit','People on screen for less than this share of a video are a cameo, and the video stays in Environment.',rng('cameo_pct',0,100,1,'%')),
+  row('Join short gaps','If someone vanishes for less than this and comes back, count it as one appearance.',rng('bridge_s',0,15,.5,' s')),row('Follow people who turn away','Keep counting someone this long after their face was last visible, while their body stays in view.',rng('body_follow_s',0,60,1,' s')),SETS.map(f=>f()))}
+window.addEventListener('load',()=>sync().then(async()=>{if(!S.counts.all&&S.roots.length)go('jobs');else go('lib');tick()}).catch(e=>toast(e.message,1)));
+</script>
+<script src="/static/favs.js"></script>
+<script src="/static/find.js"></script>
+<script src="/static/start.js"></script>
+<script src="/static/dupes.js"></script>
+<script src="/static/phone.js"></script>
+</body></html>
